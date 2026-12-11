@@ -1,0 +1,2258 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WH TOOL · Theo dõi GIFT / STORE USE</title>
+  <!-- Google Fonts: Inter hỗ trợ tiếng Việt sắc nét -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (xlsx) để đọc và xuất file Excel thực tế -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            wh: {
+              bg: '#080e1a',
+              card: '#111a2e',
+              cardHover: '#16223b',
+              border: '#1e293b',
+              emerald: '#10b981',
+              emeraldDark: '#064e3b',
+              amber: '#f59e0b',
+              red: '#ef4444',
+              blue: '#3b82f6'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #080e1a;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Thanh cuộn tối màu công nghiệp */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080e1a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+    .pda-focus:focus {
+      outline: none;
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#080e1a] text-slate-100 select-none md:select-auto">
+
+  <!-- ==================== 1. MÀN HÌNH ĐĂNG NHẬP CA ("Ai đang làm việc?") ==================== -->
+  <div id="loginScreen" class="fixed inset-0 z-50 bg-[#080e1a] flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-[#111a2e] border border-[#1e293b] rounded-2xl p-6 sm:p-8 shadow-2xl">
+      <!-- Logo WH -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-[#0b2926] border border-emerald-500/40 flex flex-col items-center justify-center mb-3 shadow-lg shadow-emerald-950/50">
+          <svg class="w-9 h-9 text-emerald-400" viewBox="0 0 36 36" fill="none">
+            <path d="M6 16L18 6L30 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M18 11V19M18 11L15 14M18 11L21 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="18" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800" font-family="Inter, sans-serif">WH</text>
+          </svg>
+        </div>
+        <h1 id="loginWarehouseTitle" class="text-xl font-extrabold tracking-tight text-white">WH TOOL · GIFT / STORE USE</h1>
+        <div class="flex items-center gap-2 mt-1">
+          <span id="loginWarehouseSub" class="text-xs font-medium text-emerald-400">Quản lý Tiến độ Soạn hàng & Đơn Rớt</span>
+          <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider bg-amber-500 text-slate-950 rounded">TOOL</span>
+        </div>
+        <h2 class="text-lg font-bold text-white mt-5">Ai đang làm việc?</h2>
+      </div>
+
+      <!-- Chuyển tab Quét thẻ / Nhập tên -->
+      <div class="grid grid-cols-2 bg-[#080e1a] p-1 rounded-xl border border-[#1e293b] mb-4">
+        <button id="tabLoginScan" onclick="switchLoginMode('scan')" class="py-2.5 text-sm font-semibold rounded-lg bg-[#111a2e] text-white border border-slate-700/70 transition">
+          Quét thẻ
+        </button>
+        <button id="tabLoginManual" onclick="switchLoginMode('manual')" class="py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition">
+          Nhập tên
+        </button>
+      </div>
+
+      <!-- Form Quét thẻ PDA -->
+      <form id="formLoginScan" onsubmit="handleLoginScan(event)" class="space-y-3">
+        <div class="flex gap-2">
+          <input id="inputBadgeScan" type="text" autocomplete="off" placeholder="Bấm nút quét, quét thẻ nhân viên..."
+            class="pda-focus flex-1 bg-[#080e1a] border border-[#1e293b] rounded-xl px-4 py-3.5 text-sm text-white placeholder-slate-500" />
+          <button type="submit" class="px-5 py-3.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-sm rounded-xl transition shadow-lg shadow-emerald-950/50">
+            Vào
+          </button>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Bấm nút quét của PDA rồi quét thẻ nhân viên đang đeo (hoặc gõ Mã NV). Mọi thao tác sau đó được ghi lại theo tên bạn.
+        </p>
+      </form>
+
+      <!-- Form Nhập tên thủ công -->
+      <form id="formLoginManual" onsubmit="handleLoginManual(event)" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Họ và tên nhân viên *</label>
+          <input id="inputStaffName" type="text" placeholder="Ví dụ: Nguyễn Văn A"
+            class="pda-focus w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Mã nhân viên (tùy chọn)</label>
+          <input id="inputStaffCode" type="text" placeholder="Ví dụ: 10000149"
+            class="pda-focus w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500" />
+        </div>
+        <button type="submit" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-sm rounded-xl transition shadow-lg shadow-emerald-950/50">
+          Bắt đầu ca làm việc
+        </button>
+      </form>
+
+      <!-- Danh sách chọn nhanh nhân viên đã từng vào ca -->
+      <div id="recentStaffWrap" class="mt-6 pt-5 border-t border-[#1e293b] hidden">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Chọn nhanh nhân viên gần đây</div>
+        <div id="recentStaffList" class="flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. KHUNG ỨNG DỤNG CHÍNH ==================== -->
+  <div id="appShell" class="hidden flex-1 flex flex-col md:flex-row min-h-screen pb-20 md:pb-0">
+    
+    <!-- SIDEBAR TRÁI (DESKTOP / TABLET NGANG) -->
+    <aside class="hidden md:flex md:w-20 lg:w-24 flex-col items-center bg-[#0b1221] border-r border-[#1e293b] py-4 sticky top-0 h-screen z-30 shrink-0">
+      <!-- Logo nhỏ góc trên -->
+      <div class="w-11 h-11 rounded-xl bg-[#0b2926] border border-emerald-500/40 flex flex-col items-center justify-center mb-6">
+        <svg class="w-6 h-6 text-emerald-400" viewBox="0 0 36 36" fill="none">
+          <path d="M6 16L18 6L30 16" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M18 11V19M18 11L15 14M18 11L21 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="18" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="800" font-family="Inter, sans-serif">WH</text>
+        </svg>
+      </div>
+
+      <!-- 6 Tab Điều Hướng Dọc -->
+      <nav class="flex-1 flex flex-col gap-2 w-full px-2">
+        <button onclick="switchTab('queue')" data-tab="queue" class="nav-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="bar-chart-2" class="w-5 h-5 mb-1"></i>
+          <span class="text-[11px] leading-tight text-center">Hàng chờ</span>
+        </button>
+        <button onclick="switchTab('scan')" data-tab="scan" class="nav-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="scan-barcode" class="w-5 h-5 mb-1"></i>
+          <span class="text-[11px] leading-tight text-center">Quét / Nhập</span>
+        </button>
+        <button onclick="switchTab('progress')" data-tab="progress" class="nav-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="pie-chart" class="w-5 h-5 mb-1"></i>
+          <span class="text-[11px] leading-tight text-center">Tiến độ & Rớt</span>
+        </button>
+        <button onclick="switchTab('import')" data-tab="import" class="nav-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5 mb-1"></i>
+          <span class="text-[11px] leading-tight text-center">Nạp Excel</span>
+        </button>
+        <button onclick="switchTab('report')" data-tab="report" class="nav-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-xs font-semibold transition">
+          <i data-lucide="clipboard-check" class="w-5 h-5 mb-1"></i>
+          <span class="text-[11px] leading-tight text-center">Báo cáo</span>
+        </button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-xs font-semibold transition mt-auto">
+          <i data-lucide="settings" class="w-5 h-5 mb-1"></i>
+          <span class="text-[11px] leading-tight text-center">Cài đặt</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- KHU VỰC NỘI DUNG BÊN PHẢI -->
+    <div class="flex-1 flex flex-col min-w-0">
+      
+      <!-- HEADER TRÊN CÙNG + THANH TRẠNG THÁI NHÂN VIÊN XANH NGỌC -->
+      <header class="bg-[#080e1a]/95 backdrop-blur sticky top-0 z-20 px-4 pt-3 pb-2 border-b border-[#1e293b]/80">
+        <div class="max-w-6xl mx-auto space-y-2.5">
+          <!-- Dòng tiêu đề kho + Nút làm mới -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="md:hidden w-8 h-8 rounded-lg bg-[#0b2926] border border-emerald-500/40 flex items-center justify-center shrink-0">
+                <span class="text-xs font-extrabold text-emerald-400">WH</span>
+              </div>
+              <div class="truncate">
+                <div id="headerMainTitle" class="text-sm sm:text-base font-extrabold text-white truncate">WH Tool · GIFT / STORE USE</div>
+                <div id="headerSubTitle" class="text-[11px] text-slate-400 truncate">Quản lý Tiến độ Soạn hàng, Năng suất Ca & Đơn Rớt</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="headerShiftBadge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#111a2e] border border-[#1e293b] text-slate-300">
+                Ca Sáng
+              </span>
+              <button onclick="manualRefresh()" title="Làm mới dữ liệu" class="w-9 h-9 rounded-full bg-[#111a2e] hover:bg-[#16223b] border border-[#1e293b] flex items-center justify-center text-slate-300 active:rotate-180 transition duration-300">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Banner Nhân Viên Đang Làm Việc (Giống mẫu WH Tool) -->
+          <div class="bg-[#08241d] border border-emerald-500/60 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 shadow-sm">
+            <div class="min-w-0">
+              <div id="activeStaffName" class="text-sm sm:text-base font-bold text-white truncate">Nhân viên kho</div>
+              <div id="activeStaffCode" class="text-xs text-emerald-400 font-medium">Mã NV: ---</div>
+            </div>
+            <button onclick="logoutStaff()" class="px-3.5 py-1.5 rounded-lg bg-[#111a2e] hover:bg-[#1e293b] border border-slate-700 text-xs font-bold text-white shrink-0 transition active:scale-95">
+              Đổi người
+            </button>
+          </div>
+
+          <!-- Dòng trạng thái đồng bộ trực tuyến -->
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-0.5">
+            <div class="flex items-center gap-2">
+              <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 live-dot"></span>
+              <span id="syncStatusText">Chế độ cục bộ (Lưu trên thiết bị)</span>
+              <span class="text-slate-600">·</span>
+              <span id="lastSyncTime">Cập nhật --:--:--</span>
+            </div>
+            <button onclick="switchTab('settings')" id="btnQuickFirebaseHint" class="text-[11px] text-emerald-400 hover:underline font-medium">
+              Cấu hình đồng bộ nhiều máy →
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- NỘI DUNG CÁC TAB -->
+      <main class="flex-1 px-4 py-4 max-w-6xl w-full mx-auto">
+
+        <!-- ==================== TAB 1: HÀNG CHỜ (DANH SÁCH CỬA HÀNG) ==================== -->
+        <section id="view-queue" class="tab-view space-y-3.5">
+          <!-- Tìm kiếm & Sắp xếp -->
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="queueSearchInput" type="text" oninput="renderQueue()" placeholder="Tìm mã cửa hàng, tên CH hoặc mã SKU..."
+                class="pda-focus w-full bg-[#111a2e] border border-[#1e293b] rounded-xl pl-10 pr-9 py-2.5 text-sm text-white placeholder-slate-500" />
+              <button onclick="document.getElementById('queueSearchInput').value=''; renderQueue();" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <select id="queueSortSelect" onchange="renderQueue()" class="bg-[#111a2e] border border-[#1e293b] rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-200 focus:outline-none focus:border-emerald-500">
+              <option value="original">Thứ tự gốc</option>
+              <option value="missing_desc">Còn thiếu nhiều nhất</option>
+              <option value="name_asc">Tên CH A-Z</option>
+            </select>
+          </div>
+
+          <!-- Thẻ lọc nhanh (Filter Pills) -->
+          <div id="queueFilterPills" class="flex flex-wrap items-center gap-2"></div>
+
+          <!-- Khu vực thu gọn: Vừa xong (N) -->
+          <div id="completedSectionWrap" class="hidden bg-[#111a2e] border border-[#1e293b] rounded-xl overflow-hidden">
+            <button onclick="toggleCompletedDrawer()" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-[#16223b] transition">
+              <div class="flex items-center gap-2 font-bold text-sm text-emerald-400">
+                <span id="completedArrow">▶</span>
+                <span>Vừa xong (<span id="completedCountLabel">0</span>)</span>
+              </div>
+              <span class="text-xs text-slate-400">Bấm để xem / thu gọn</span>
+            </button>
+            <div id="completedStoresList" class="hidden p-3 pt-0 space-y-3 border-t border-[#1e293b]/70"></div>
+          </div>
+
+          <!-- Danh sách cửa hàng đang chờ / đang soạn / rớt lại -->
+          <div id="activeStoresList" class="space-y-3"></div>
+        </section>
+
+        <!-- ==================== TAB 2: QUÉT / NHẬP (PDA & ĐIỆN THOẠI) ==================== -->
+        <section id="view-scan" class="tab-view hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-extrabold text-white">Điều hàng & Cập nhật nhanh</h2>
+            <span class="text-xs text-slate-400">Tối ưu thao tác 1 tay trên PDA / Điện thoại</span>
+          </div>
+
+          <!-- 2 Chế độ Quét mã / Nhập tay -->
+          <div class="grid grid-cols-2 bg-[#111a2e] p-1 rounded-xl border border-[#1e293b]">
+            <button id="btnScanSubModeScan" onclick="setScanSubMode('scan')" class="py-2.5 text-sm font-bold rounded-lg bg-[#1e293b] text-white transition">
+              Quét mã (PDA)
+            </button>
+            <button id="btnScanSubModeManual" onclick="setScanSubMode('manual')" class="py-2.5 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition">
+              Nhập tay
+            </button>
+          </div>
+
+          <!-- Ô quét viền xanh ngọc phát sáng -->
+          <div class="flex gap-2">
+            <input id="pdaQuickInput" type="text" oninput="renderScanResults()" onkeydown="if(event.key==='Enter'){event.preventDefault(); renderScanResults(true);}"
+              placeholder="Bấm nút quét của PDA hoặc gõ mã cửa hàng / mã SKU..."
+              class="flex-1 bg-[#0b1824] border-2 border-emerald-500 rounded-xl px-4 py-3.5 text-base font-semibold text-white placeholder-slate-400 shadow-lg shadow-emerald-950/40 focus:outline-none" />
+            <button onclick="renderScanResults(true)" class="px-5 py-3.5 bg-[#111a2e] hover:bg-[#1e293b] border border-[#1e293b] rounded-xl font-bold text-sm text-white">
+              Tra
+            </button>
+          </div>
+
+          <!-- Gợi ý nhanh các cửa hàng chưa xong -->
+          <div id="scanQuickChips" class="flex flex-wrap gap-2"></div>
+
+          <!-- Kết quả thẻ thao tác to cho ngón tay cái -->
+          <div id="scanResultsContainer" class="space-y-3"></div>
+        </section>
+
+        <!-- ==================== TAB 3: TIẾN ĐỘ & RỚT ==================== -->
+        <section id="view-progress" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-extrabold text-white">Tiến độ Ca & Đơn Rớt Lại</h2>
+            <label class="inline-flex items-center gap-2 bg-[#111a2e] border border-[#1e293b] px-3.5 py-2 rounded-xl cursor-pointer text-xs font-semibold text-slate-200">
+              <input id="toggleOnlyPendingProgress" type="checkbox" onchange="renderProgress()" class="accent-emerald-500 w-4 h-4 rounded" />
+              <span>Chỉ hiện cửa hàng chưa xong</span>
+            </label>
+          </div>
+
+          <!-- 4 Thẻ KPI Lớn -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-[#111a2e] border border-[#1e293b] rounded-xl p-4 text-center">
+              <div id="kpiDoneStores" class="text-2xl sm:text-3xl font-extrabold text-emerald-400">0</div>
+              <div class="text-xs text-slate-400 mt-1 font-medium">cửa hàng đã xong</div>
+            </div>
+            <div class="bg-[#111a2e] border border-[#1e293b] rounded-xl p-4 text-center">
+              <div id="kpiInProgressStores" class="text-2xl sm:text-3xl font-extrabold text-amber-400">0</div>
+              <div class="text-xs text-slate-400 mt-1 font-medium">đang soạn dở</div>
+            </div>
+            <div class="bg-[#111a2e] border border-[#1e293b] rounded-xl p-4 text-center">
+              <div id="kpiRemainingStores" class="text-2xl sm:text-3xl font-extrabold text-blue-400">0</div>
+              <div class="text-xs text-slate-400 mt-1 font-medium">còn lại chưa xong</div>
+            </div>
+            <div class="bg-[#111a2e] border border-[#1e293b] rounded-xl p-4 text-center">
+              <div id="kpiDroppedStores" class="text-2xl sm:text-3xl font-extrabold text-red-400">0</div>
+              <div class="text-xs text-slate-400 mt-1 font-medium">đơn rớt lại</div>
+            </div>
+          </div>
+
+          <!-- Thanh tiến độ % toàn ca -->
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-xl p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+              <span id="progressSummaryLine" class="font-semibold text-slate-200">
+                Đã xong 0/0 cửa hàng · Còn 0 cửa hàng chưa làm · Sản lượng còn lại: 0
+              </span>
+              <span id="progressPercentBadge" class="font-extrabold text-emerald-400">0%</span>
+            </div>
+            <div class="w-full h-3 bg-[#080e1a] rounded-full overflow-hidden border border-[#1e293b]">
+              <div id="progressBarFill" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Bảng Năng Suất Nhân Viên Trong Ca -->
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-xl p-4">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-emerald-400 mb-3 flex items-center gap-2">
+              <i data-lucide="users" class="w-4 h-4"></i>
+              <span>Bảng Năng Suất Nhân Viên Trong Ca</span>
+            </h3>
+            <div id="staffProductivityList" class="space-y-2"></div>
+          </div>
+
+          <!-- Danh Sách Cửa Hàng Rớt Lại -->
+          <div class="bg-[#111a2e] border border-red-900/50 rounded-xl p-4">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-red-400 mb-3 flex items-center gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              <span>Danh Sách Cửa Hàng Rớt Lại</span>
+            </h3>
+            <div id="droppedStoresDetailList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Danh sách tổng quan tuyến / cửa hàng -->
+          <div id="progressStoresOverview" class="space-y-2"></div>
+        </section>
+
+        <!-- ==================== TAB 4: NẠP EXCEL / GOOGLE SHEETS ==================== -->
+        <section id="view-import" class="tab-view hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-white">Nạp Dữ Liệu GIFT / STORE USE</h2>
+              <p class="text-xs text-slate-400">Hỗ trợ file Excel (.xlsx, .xls, .csv) từ kho hoặc link Google Sheets công khai</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="loadSampleData()" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition">
+                Dùng dữ liệu mẫu
+              </button>
+              <button onclick="downloadSampleExcel()" class="px-3.5 py-2 rounded-xl bg-[#111a2e] hover:bg-[#1e293b] border border-[#1e293b] text-slate-200 text-xs font-bold transition">
+                Tải file Excel mẫu
+              </button>
+            </div>
+          </div>
+
+          <!-- Vùng kéo thả file Excel -->
+          <div id="dropZoneExcel" onclick="document.getElementById('excelFileInput').click()"
+            class="bg-[#111a2e] hover:bg-[#16223b] border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-2xl p-8 text-center cursor-pointer transition">
+            <input id="excelFileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelFileUpload(event)" />
+            <div class="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+            </div>
+            <div class="text-sm sm:text-base font-bold text-white">Kéo thả file Excel (.xlsx, .xls) hoặc CSV vào đây</div>
+            <div class="text-xs text-slate-400 mt-1">Hoặc bấm để chọn file từ máy tính / điện thoại</div>
+          </div>
+
+          <!-- Nhập trực tiếp từ Link Google Sheets -->
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center gap-2 text-sm font-bold text-emerald-400">
+              <i data-lucide="link" class="w-4 h-4"></i>
+              <span>Nhập trực tiếp từ Link Google Sheets (Công khai)</span>
+            </div>
+            <p class="text-xs text-slate-400">
+              Bật quyền <span class="text-slate-200 font-semibold">"Bất kỳ ai có đường liên kết đều có thể xem"</span> trên Google Sheets rồi dán link vào ô bên dưới:
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="googleSheetsUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/..."
+                class="pda-focus flex-1 bg-[#080e1a] border border-[#1e293b] rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500" />
+              <button onclick="importFromGoogleSheets()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-xl transition shrink-0">
+                Tải dữ liệu
+              </button>
+            </div>
+          </div>
+
+          <!-- Bộ chọn ánh xạ cột thông minh (Hiện sau khi đọc file) -->
+          <div id="columnMapperCard" class="hidden bg-[#111a2e] border border-emerald-500/50 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold uppercase tracking-wider text-emerald-400">Xác nhận ánh xạ cột dữ liệu</h3>
+              <span id="parsedRowCountBadge" class="text-xs font-semibold text-slate-300 bg-[#080e1a] px-2.5 py-1 rounded-lg border border-[#1e293b]">0 dòng</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Cột Cửa hàng (Mã / Tên CH) *</label>
+                <select id="mapColStore" class="w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-3 py-2.5 text-sm text-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Cột Mã hàng / Tên SKU *</label>
+                <select id="mapColSku" class="w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-3 py-2.5 text-sm text-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Cột Sản lượng yêu cầu *</label>
+                <select id="mapColQty" class="w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-3 py-2.5 text-sm text-white"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Cột Tuyến / Khu vực (tùy chọn)</label>
+                <select id="mapColRoute" class="w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-3 py-2.5 text-sm text-white"></select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1e293b]">
+              <div class="flex items-center gap-4 text-xs font-semibold">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-white">
+                  <input type="radio" name="importMode" value="overwrite" checked class="accent-emerald-500" />
+                  <span>Ghi đè ca mới</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-slate-300">
+                  <input type="radio" name="importMode" value="append" class="accent-emerald-500" />
+                  <span>Nạp thêm vào ca hiện tại</span>
+                </label>
+              </div>
+              <button onclick="confirmMappedImport()" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-xl transition shadow-lg">
+                Xác nhận Nạp vào Hàng chờ
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: BÁO CÁO & BÀN GIAO CA ==================== -->
+        <section id="view-report" class="tab-view hidden space-y-4">
+          <h2 class="text-lg font-extrabold text-white">Báo cáo & Bàn giao Ca</h2>
+
+          <!-- Thanh lọc Ngày, Ca, Tìm kiếm -->
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Ngày làm việc</label>
+              <input id="reportDateInput" type="date" onchange="updateShiftMeta()" class="w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-3.5 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Ca làm việc</label>
+              <select id="reportShiftSelect" onchange="updateShiftMeta()" class="w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-3.5 py-2.5 text-sm text-white">
+                <option value="Ca Sáng">Ca Sáng</option>
+                <option value="Ca Chiều">Ca Chiều</option>
+                <option value="Ca Đêm">Ca Đêm</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-400 mb-1">Tìm nhanh cửa hàng trong báo cáo</label>
+              <input id="reportSearchInput" type="text" oninput="renderReportPreview()" placeholder="Cửa hàng (số hoặc tên), để trống = tất cả"
+                class="pda-focus w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
+            </div>
+          </div>
+
+          <!-- Nút hành động lớn: Copy Zalo & Xuất Excel 4 Sheet -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="copyZaloReport()" class="py-3.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-98 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition">
+              <i data-lucide="message-square" class="w-4 h-4"></i>
+              <span>Copy Báo Cáo Zalo</span>
+            </button>
+            <button onclick="exportFullExcelReport()" class="py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-98 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Xuất Excel (.xlsx 4 Sheet)</span>
+            </button>
+          </div>
+
+          <!-- Khung xem trước nội dung tin nhắn Zalo -->
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Xem trước nội dung bàn giao Zalo</span>
+              <button onclick="copyZaloReport()" class="text-xs font-bold text-emerald-400 hover:underline">Sao chép nhanh</button>
+            </div>
+            <pre id="zaloReportPreview" class="bg-[#080e1a] border border-[#1e293b] rounded-xl p-4 text-xs sm:text-sm text-slate-200 whitespace-pre-wrap font-mono leading-relaxed overflow-x-auto"></pre>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: CÀI ĐẶT & KẾT NỐI FIREBASE ==================== -->
+        <section id="view-settings" class="tab-view hidden space-y-4">
+          <h2 class="text-lg font-extrabold text-white">Cài đặt Kho & Đồng bộ Trực tuyến</h2>
+
+          <!-- Cấu hình thông tin kho -->
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-2xl p-5 space-y-4">
+            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-300">Thông tin hiển thị Kho</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Tên kho / Tiêu đề chính</label>
+                <input id="settingWarehouseName" type="text" value="WH TOOL · GIFT / STORE USE"
+                  class="pda-focus w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-4 py-2.5 text-sm text-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-400 mb-1">Tự động làm mới hiển thị mỗi</label>
+                <select id="settingRefreshInterval" class="w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-4 py-2.5 text-sm text-white">
+                  <option value="0">Tắt tự làm mới (Realtime tức thì)</option>
+                  <option value="30">30 giây</option>
+                  <option value="60" selected>60 giây</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="saveWarehouseSettings()" class="px-5 py-2.5 bg-[#1e293b] hover:bg-slate-700 text-white font-bold text-xs sm:text-sm rounded-xl transition">
+                Lưu cài đặt kho
+              </button>
+              <button onclick="confirmClearAllData()" class="px-5 py-2.5 bg-red-950/60 hover:bg-red-900/70 border border-red-800/60 text-red-300 font-bold text-xs sm:text-sm rounded-xl transition">
+                Xóa toàn bộ dữ liệu ca hiện tại
+              </button>
+            </div>
+          </div>
+
+          <!-- Khu vực Kết nối Firebase Firestore (Đồng bộ nhiều điện thoại) -->
+          <div class="bg-[#111a2e] border border-emerald-500/40 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-emerald-400 flex items-center gap-2">
+                  <i data-lucide="cloud-lightning" class="w-5 h-5"></i>
+                  <span>Kết nối Firebase (Đồng bộ nhiều điện thoại thời gian thực)</span>
+                </h3>
+                <p class="text-xs text-slate-400 mt-1">
+                  Dán đoạn mã <code class="text-amber-300">const firebaseConfig = { ... };</code> từ Firebase Console vào ô bên dưới để mọi điện thoại mở chung link đều cập nhật cùng lúc.
+                </p>
+              </div>
+              <span id="firebaseBadgeStatus" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300">
+                Chưa kết nối Firebase
+              </span>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-400 mb-1.5">Dán đoạn mã firebaseConfig của bạn vào đây:</label>
+              <textarea id="firebaseConfigTextarea" rows="7" placeholder='const firebaseConfig = {
+  apiKey: "AIzaSy...",
+  authDomain: "your-project.firebaseapp.com",
+  projectId: "your-project",
+  storageBucket: "your-project.firebasestorage.app",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef"
+};' class="pda-focus w-full bg-[#080e1a] border border-[#1e293b] rounded-xl p-3.5 text-xs font-mono text-emerald-300 placeholder-slate-600"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button onclick="saveAndConnectFirebase()" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-lg">
+                Lưu & Kết nối ngay
+              </button>
+              <button onclick="exportBundledHtmlFile()" class="px-5 py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm rounded-xl transition shadow-lg flex items-center gap-2">
+                <i data-lucide="file-code" class="w-4 h-4"></i>
+                <span>Tải file index.html đã gắn sẵn Firebase</span>
+              </button>
+              <button onclick="disconnectFirebase()" class="px-4 py-3 bg-[#080e1a] hover:bg-slate-900 border border-[#1e293b] text-slate-400 font-semibold text-xs rounded-xl transition">
+                Ngắt kết nối
+              </button>
+            </div>
+
+            <div class="bg-[#080e1a] border border-[#1e293b] rounded-xl p-3.5 text-xs text-slate-400 space-y-1">
+              <div class="font-bold text-slate-200">Mẹo triển khai cho cả đội kho dùng chung 1 link:</div>
+              <div>1. Dán <code class="text-emerald-400">firebaseConfig</code> ở trên và bấm <b>Lưu & Kết nối ngay</b>.</div>
+              <div>2. Bấm <b>Tải file index.html đã gắn sẵn Firebase</b> về máy tính.</div>
+              <div>3. Tải file <code class="text-emerald-400">index.html</code> này lên GitHub Pages (hoặc Netlify) — từ đó bất kỳ ai mở link trên điện thoại cũng tự động đồng bộ dữ liệu chung ngay lập tức!</div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- THANH MENU DƯỚI ĐÁY (ĐIỆN THOẠI / PDA) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0b1221]/95 backdrop-blur border-t border-[#1e293b] grid grid-cols-6 py-1.5 px-1">
+      <button onclick="switchTab('queue')" data-tab="queue" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold">
+        <i data-lucide="bar-chart-2" class="w-4 h-4 mb-0.5"></i>
+        <span>Hàng chờ</span>
+      </button>
+      <button onclick="switchTab('scan')" data-tab="scan" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold">
+        <i data-lucide="scan-barcode" class="w-4 h-4 mb-0.5"></i>
+        <span>Quét/Nhập</span>
+      </button>
+      <button onclick="switchTab('progress')" data-tab="progress" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold">
+        <i data-lucide="pie-chart" class="w-4 h-4 mb-0.5"></i>
+        <span>Tiến độ</span>
+      </button>
+      <button onclick="switchTab('import')" data-tab="import" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4 mb-0.5"></i>
+        <span>Nạp Excel</span>
+      </button>
+      <button onclick="switchTab('report')" data-tab="report" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold">
+        <i data-lucide="clipboard-check" class="w-4 h-4 mb-0.5"></i>
+        <span>Báo cáo</span>
+      </button>
+      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold">
+        <i data-lucide="settings" class="w-4 h-4 mb-0.5"></i>
+        <span>Cài đặt</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== 3. HỘP THOẠI NHẬP SỐ LƯỢNG / BÁO RỚT / XÁC NHẬN ==================== -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div id="modalBox" class="w-full max-w-md bg-[#111a2e] border border-[#1e293b] rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-extrabold text-white">Cập nhật</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO NHANH GÓC DƯỚI -->
+  <div id="toastContainer" class="fixed bottom-20 md:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== 4. LOGIC JAVASCRIPT & FIREBASE v10 MODULAR ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // CẤU HÌNH FIREBASE MẶC ĐỊNH (Tự động nhúng khi bấm "Tải file index.html đã gắn sẵn Firebase")
+    // =========================================================================
+    const DEFAULT_FIREBASE_CONFIG = null;
+
+    // Khóa lưu trữ cục bộ
+    const STORAGE_KEYS = {
+      DATA: 'wh_gift_state_v2',
+      STAFF: 'wh_gift_active_staff_v2',
+      RECENT_STAFF: 'wh_gift_recent_staff_v2',
+      FB_CONFIG: 'wh_gift_firebase_config_v2',
+      SETTINGS: 'wh_gift_settings_v2'
+    };
+
+    // Trạng thái toàn cục của ứng dụng
+    let appState = {
+      shiftDate: new Date().toISOString().slice(0, 10),
+      shiftName: 'Ca Sáng',
+      stores: [],
+      updatedAt: Date.now(),
+      updatedBy: ''
+    };
+
+    let appSettings = {
+      warehouseName: 'WH TOOL · GIFT / STORE USE',
+      refreshInterval: 60
+    };
+
+    let currentStaff = null;
+    let activeTab = 'queue';
+    let queueFilter = 'all';
+    let completedDrawerOpen = false;
+    let pendingParsedRows = [];
+    let pendingHeaders = [];
+
+    // Biến Firebase
+    let fbDb = null;
+    let fbUnsubscribe = null;
+    let isRemoteSyncing = false;
+    let refreshTimerId = null;
+
+    // -------------------------------------------------------------------------
+    // KHỞI TẠO ỨNG DỤNG
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      loadLocalSettings();
+      loadLocalState();
+      initStaffSession();
+      initFirebaseConnection();
+      setupDragAndDropExcel();
+      updateShiftInputs();
+      renderAll();
+      setupAutoRefreshTimer();
+    });
+
+    function loadLocalSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS));
+        if (saved) appSettings = { ...appSettings, ...saved };
+      } catch (e) {}
+      document.getElementById('settingWarehouseName').value = appSettings.warehouseName;
+      document.getElementById('settingRefreshInterval').value = String(appSettings.refreshInterval);
+      applyWarehouseTitle();
+    }
+
+    function applyWarehouseTitle() {
+      document.getElementById('loginWarehouseTitle').textContent = appSettings.warehouseName;
+      document.getElementById('headerMainTitle').textContent = appSettings.warehouseName;
+    }
+
+    function loadLocalState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.DATA));
+        if (saved && Array.isArray(saved.stores)) {
+          appState = { ...appState, ...saved };
+        }
+      } catch (e) {}
+    }
+
+    function saveState(skipCloud = false) {
+      appState.updatedAt = Date.now();
+      if (currentStaff) {
+        appState.updatedBy = `${currentStaff.name}${currentStaff.code ? ' (' + currentStaff.code + ')' : ''}`;
+      }
+      localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(appState));
+      updateLastSyncClock();
+
+      if (!skipCloud && fbDb && !isRemoteSyncing) {
+        pushStateToFirestore();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. QUẢN LÝ ĐĂNG NHẬP CA ("Ai đang làm việc?")
+    // -------------------------------------------------------------------------
+    function initStaffSession() {
+      try {
+        const savedStaff = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.STAFF) || localStorage.getItem(STORAGE_KEYS.STAFF));
+        if (savedStaff && savedStaff.name) {
+          currentStaff = savedStaff;
+          showMainApp();
+          return;
+        }
+      } catch (e) {}
+      renderRecentStaffList();
+      setTimeout(() => document.getElementById('inputBadgeScan')?.focus(), 100);
+    }
+
+    window.switchLoginMode = function(mode) {
+      const btnScan = document.getElementById('tabLoginScan');
+      const btnManual = document.getElementById('tabLoginManual');
+      const formScan = document.getElementById('formLoginScan');
+      const formManual = document.getElementById('formLoginManual');
+
+      if (mode === 'scan') {
+        btnScan.className = 'py-2.5 text-sm font-semibold rounded-lg bg-[#111a2e] text-white border border-slate-700/70 transition';
+        btnManual.className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition';
+        formScan.classList.remove('hidden');
+        formManual.classList.add('hidden');
+        document.getElementById('inputBadgeScan').focus();
+      } else {
+        btnManual.className = 'py-2.5 text-sm font-semibold rounded-lg bg-[#111a2e] text-white border border-slate-700/70 transition';
+        btnScan.className = 'py-2.5 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition';
+        formManual.classList.remove('hidden');
+        formScan.classList.add('hidden');
+        document.getElementById('inputStaffName').focus();
+      }
+    };
+
+    window.handleLoginScan = function(e) {
+      e.preventDefault();
+      const raw = document.getElementById('inputBadgeScan').value.trim();
+      if (!raw) {
+        showToast('Vui lòng quét thẻ hoặc nhập mã nhân viên', 'amber');
+        return;
+      }
+      // Hỗ trợ định dạng "10000149 - Vu Hoang Nhi" hoặc chỉ mã NV
+      let name = raw;
+      let code = raw;
+      if (raw.includes('-')) {
+        const parts = raw.split('-').map(s => s.trim());
+        code = parts[0];
+        name = parts.slice(1).join(' ') || `NV ${code}`;
+      } else {
+        const recent = getRecentStaff();
+        const found = recent.find(s => s.code === raw || s.name.toLowerCase() === raw.toLowerCase());
+        if (found) {
+          name = found.name;
+          code = found.code;
+        } else {
+          name = `Nhân viên ${raw}`;
+          code = raw;
+        }
+      }
+      completeLogin({ name, code });
+    };
+
+    window.handleLoginManual = function(e) {
+      e.preventDefault();
+      const name = document.getElementById('inputStaffName').value.trim();
+      const code = document.getElementById('inputStaffCode').value.trim();
+      if (!name) {
+        showToast('Vui lòng nhập họ và tên nhân viên', 'amber');
+        return;
+      }
+      completeLogin({ name, code });
+    };
+
+    window.completeLogin = function(staff) {
+      currentStaff = { name: staff.name, code: staff.code || '' };
+      localStorage.setItem(STORAGE_KEYS.STAFF, JSON.stringify(currentStaff));
+      sessionStorage.setItem(STORAGE_KEYS.STAFF, JSON.stringify(currentStaff));
+
+      // Lưu vào danh sách gần đây
+      let recent = getRecentStaff().filter(s => s.name !== currentStaff.name);
+      recent.unshift(currentStaff);
+      recent = recent.slice(0, 8);
+      localStorage.setItem(STORAGE_KEYS.RECENT_STAFF, JSON.stringify(recent));
+
+      showMainApp();
+      showToast(`Xin chào ${currentStaff.name}!`, 'emerald');
+    };
+
+    function getRecentStaff() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.RECENT_STAFF)) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderRecentStaffList() {
+      const recent = getRecentStaff();
+      const wrap = document.getElementById('recentStaffWrap');
+      const list = document.getElementById('recentStaffList');
+      if (!recent.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      list.innerHTML = recent.map(s => `
+        <button type="button" onclick='completeLogin(${JSON.stringify(s)})'
+          class="px-3 py-1.5 rounded-xl bg-[#080e1a] hover:bg-[#1e293b] border border-[#1e293b] text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>${escapeHtml(s.name)}</span>
+          ${s.code ? `<span class="text-slate-500">(${escapeHtml(s.code)})</span>` : ''}
+        </button>
+      `).join('');
+    }
+
+    function showMainApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('activeStaffName').textContent = currentStaff.name;
+      document.getElementById('activeStaffCode').textContent = `Mã NV: ${currentStaff.code || 'Chưa gắn mã'}`;
+      renderAll();
+    }
+
+    window.logoutStaff = function() {
+      currentStaff = null;
+      localStorage.removeItem(STORAGE_KEYS.STAFF);
+      sessionStorage.removeItem(STORAGE_KEYS.STAFF);
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      document.getElementById('inputBadgeScan').value = '';
+      renderRecentStaffList();
+      setTimeout(() => document.getElementById('inputBadgeScan')?.focus(), 100);
+    };
+
+    // -------------------------------------------------------------------------
+    // 2. ĐIỀU HƯỚNG 6 TAB
+    // -------------------------------------------------------------------------
+    window.switchTab = function(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`)?.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isCurrent = btn.dataset.tab === tabName;
+        if (isCurrent) {
+          btn.classList.add('bg-[#0b2926]', 'text-emerald-400', 'border', 'border-emerald-500/40');
+          btn.classList.remove('text-slate-400', 'hover:text-white');
+        } else {
+          btn.classList.remove('bg-[#0b2926]', 'text-emerald-400', 'border', 'border-emerald-500/40');
+          btn.classList.add('text-slate-400', 'hover:text-white');
+        }
+      });
+
+      if (tabName === 'scan') {
+        renderScanResults();
+        setTimeout(() => document.getElementById('pdaQuickInput')?.focus(), 80);
+      } else if (tabName === 'progress') {
+        renderProgress();
+      } else if (tabName === 'report') {
+        renderReportPreview();
+      }
+      lucide.createIcons();
+    };
+
+    // -------------------------------------------------------------------------
+    // TÍNH TOÁN TRẠNG THÁI CỬA HÀNG & SKU
+    // -------------------------------------------------------------------------
+    function getStoreStats(store) {
+      let req = 0;
+      let picked = 0;
+      (store.items || []).forEach(item => {
+        req += Number(item.reqQty) || 0;
+        picked += Number(item.pickedQty) || 0;
+      });
+      const missing = Math.max(0, req - picked);
+      let status = 'new'; // new | picking | done | dropped
+      if (store.dropped) {
+        status = 'dropped';
+      } else if (req > 0 && picked >= req) {
+        status = 'done';
+      } else if (picked > 0) {
+        status = 'picking';
+      }
+      return { req, picked, missing, status };
+    }
+
+    function renderAll() {
+      switchTab(activeTab);
+      renderQueue();
+      renderProgress();
+      renderReportPreview();
+      updateLastSyncClock();
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 1: HÀNG CHỜ (DANH SÁCH CỬA HÀNG GIFT / STORE USE)
+    // -------------------------------------------------------------------------
+    window.setQueueFilter = function(filter) {
+      queueFilter = filter;
+      renderQueue();
+    };
+
+    window.toggleCompletedDrawer = function() {
+      completedDrawerOpen = !completedDrawerOpen;
+      const list = document.getElementById('completedStoresList');
+      const arrow = document.getElementById('completedArrow');
+      if (completedDrawerOpen) {
+        list.classList.remove('hidden');
+        arrow.textContent = '▼';
+      } else {
+        list.classList.add('hidden');
+        arrow.textContent = '▶';
+      }
+    };
+
+    window.renderQueue = function() {
+      const search = (document.getElementById('queueSearchInput')?.value || '').trim().toLowerCase();
+      const sortBy = document.getElementById('queueSortSelect')?.value || 'original';
+
+      let totalStores = appState.stores.length;
+      let countPending = 0;
+      let countPicking = 0;
+      let countDropped = 0;
+      let countDone = 0;
+      let totalReqQty = 0;
+      let totalPickedQty = 0;
+
+      const enriched = appState.stores.map((store, idx) => {
+        const stats = getStoreStats(store);
+        totalReqQty += stats.req;
+        totalPickedQty += stats.picked;
+        if (stats.status === 'done') countDone++;
+        else countPending++;
+        if (stats.status === 'picking') countPicking++;
+        if (stats.status === 'dropped') countDropped++;
+        return { store, stats, originalIndex: idx };
+      });
+
+      // Render Filter Pills
+      const pillsEl = document.getElementById('queueFilterPills');
+      const pills = [
+        { id: 'all', label: `Tất cả CH (${totalStores})`, color: 'emerald' },
+        { id: 'pending', label: `Chưa xong (${countPending})`, color: 'blue' },
+        { id: 'picking', label: `Đang soạn (${countPicking})`, color: 'amber' },
+        { id: 'dropped', label: `Rớt lại (${countDropped})`, color: 'red' }
+      ];
+
+      pillsEl.innerHTML = pills.map(p => {
+        const active = queueFilter === p.id;
+        const base = active
+          ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+          : 'bg-[#111a2e] border-[#1e293b] text-slate-300 hover:bg-[#16223b]';
+        return `<button onclick="setQueueFilter('${p.id}')" class="px-3 py-1.5 rounded-full border text-xs font-bold transition ${base}">${p.label}</button>`;
+      }).join('') + `
+        <span class="px-3 py-1.5 rounded-full bg-[#111a2e] border border-[#1e293b] text-xs font-bold text-amber-300">
+          Tổng SL: ${totalPickedQty}/${totalReqQty}
+        </span>
+      `;
+
+      // Lọc theo từ khóa
+      let filtered = enriched.filter(({ store }) => {
+        if (!search) return true;
+        const matchStore = (store.storeCode + ' ' + store.storeName + ' ' + (store.route || '')).toLowerCase().includes(search);
+        const matchSku = (store.items || []).some(it => (it.sku + ' ' + (it.skuName || '')).toLowerCase().includes(search));
+        return matchStore || matchSku;
+      });
+
+      // Sắp xếp
+      if (sortBy === 'missing_desc') {
+        filtered.sort((a, b) => b.stats.missing - a.stats.missing);
+      } else if (sortBy === 'name_asc') {
+        filtered.sort((a, b) => a.store.storeName.localeCompare(b.store.storeName, 'vi'));
+      }
+
+      // Tách nhóm Đã xong (Vừa xong) và Nhóm đang cần xử lý
+      const doneGroup = filtered.filter(x => x.stats.status === 'done');
+      let activeGroup = filtered.filter(x => x.stats.status !== 'done');
+
+      if (queueFilter === 'picking') {
+        activeGroup = activeGroup.filter(x => x.stats.status === 'picking');
+      } else if (queueFilter === 'dropped') {
+        activeGroup = activeGroup.filter(x => x.stats.status === 'dropped');
+      } else if (queueFilter === 'pending') {
+        // Đã loại bỏ doneGroup
+      }
+
+      // Hiển thị khu vực Vừa xong (N)
+      const completedWrap = document.getElementById('completedSectionWrap');
+      const completedList = document.getElementById('completedStoresList');
+      if (doneGroup.length > 0 && queueFilter !== 'picking' && queueFilter !== 'dropped') {
+        completedWrap.classList.remove('hidden');
+        document.getElementById('completedCountLabel').textContent = doneGroup.length;
+        completedList.innerHTML = doneGroup.map(x => renderStoreCardHtml(x.store, x.stats)).join('');
+      } else {
+        completedWrap.classList.add('hidden');
+      }
+
+      // Hiển thị danh sách cửa hàng chính
+      const activeListEl = document.getElementById('activeStoresList');
+      if (appState.stores.length === 0) {
+        activeListEl.innerHTML = `
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-2xl p-8 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mx-auto">
+              <i data-lucide="package-open" class="w-6 h-6"></i>
+            </div>
+            <div class="text-base font-bold text-white">Chưa có dữ liệu đơn hàng trong ca</div>
+            <p class="text-xs text-slate-400 max-w-md mx-auto">Bạn có thể nạp file Excel từ kho, dán link Google Sheets hoặc bấm nút dưới đây để trải nghiệm ngay với dữ liệu mẫu.</p>
+            <div class="flex justify-center gap-2 pt-1">
+              <button onclick="switchTab('import')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Nạp file Excel</button>
+              <button onclick="loadSampleData()" class="px-4 py-2.5 rounded-xl bg-[#1e293b] hover:bg-slate-700 text-slate-200 text-xs font-bold">Dùng dữ liệu mẫu</button>
+            </div>
+          </div>
+        `;
+      } else if (activeGroup.length === 0 && doneGroup.length === 0) {
+        activeListEl.innerHTML = `
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-xl p-6 text-center text-sm text-slate-400">
+            Không tìm thấy cửa hàng hoặc mã SKU phù hợp với bộ lọc hiện tại.
+          </div>
+        `;
+      } else {
+        activeListEl.innerHTML = activeGroup.map(x => renderStoreCardHtml(x.store, x.stats)).join('');
+      }
+      lucide.createIcons();
+    };
+
+    function renderStoreCardHtml(store, stats) {
+      let badgeHtml = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-blue-500/20 text-blue-400 border border-blue-500/30">MỚI</span>`;
+      let cardBorder = 'border-[#1e293b] bg-[#111a2e]';
+
+      if (stats.status === 'done') {
+        badgeHtml = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">XONG</span>`;
+        cardBorder = 'border-emerald-700/40 bg-[#0d1f22]';
+      } else if (stats.status === 'picking') {
+        badgeHtml = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-400 border border-amber-500/40">ĐANG SOẠN</span>`;
+        cardBorder = 'border-amber-600/40 bg-[#151d2e]';
+      } else if (stats.status === 'dropped') {
+        badgeHtml = `<span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-red-500/20 text-red-400 border border-red-500/40">RỚT LẠI</span>`;
+        cardBorder = 'border-red-600/50 bg-[#1d1422]';
+      }
+
+      // Viên thuốc SKU (Pill badges)
+      const skuPillsHtml = (store.items || []).map((item, idx) => {
+        const isItemDone = item.pickedQty >= item.reqQty && item.reqQty > 0;
+        const isItemPartial = item.pickedQty > 0 && item.pickedQty < item.reqQty;
+        let pillStyle = 'bg-[#080e1a] border-[#1e293b] text-slate-300 hover:border-slate-500';
+        let qtyColor = 'text-amber-400';
+        if (isItemDone) {
+          pillStyle = 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300';
+          qtyColor = 'text-emerald-400';
+        } else if (isItemPartial) {
+          pillStyle = 'bg-amber-950/40 border-amber-500/50 text-amber-200';
+          qtyColor = 'text-amber-400';
+        }
+
+        return `
+          <button onclick="openSkuQtyModal('${store.id}', ${idx})" title="Bấm để cập nhật số lượng mã này"
+            class="px-3 py-1.5 rounded-full border text-xs font-bold flex items-center gap-1.5 transition active:scale-95 ${pillStyle}">
+            <span>${escapeHtml(item.sku)}</span>
+            <span class="text-slate-500">·</span>
+            <span class="${qtyColor}">${item.pickedQty}/${item.reqQty}</span>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="rounded-xl border p-4 transition ${cardBorder}">
+          <!-- Hàng 1: Tên CH + Badge trạng thái + Tiến độ SL -->
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm sm:text-base font-extrabold text-white">${escapeHtml(store.storeName)}</span>
+                ${badgeHtml}
+                ${store.route ? `<span class="px-2 py-0.5 rounded bg-[#080e1a] border border-[#1e293b] text-[10px] font-semibold text-slate-400">${escapeHtml(store.route)}</span>` : ''}
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <span>Mã CH: <b class="text-slate-300">${escapeHtml(store.storeCode)}</b></span>
+                <span>·</span>
+                <span>SL: <b class="text-emerald-400">${stats.picked}</b>/<b class="text-slate-200">${stats.req}</b></span>
+                ${store.updatedBy ? `<span>·</span><span>NV: <b class="text-slate-300">${escapeHtml(store.updatedBy)}</b></span>` : ''}
+              </div>
+              ${store.dropped && store.dropReason ? `
+                <div class="text-xs text-red-400 font-medium mt-1">
+                  Lý do rớt: ${escapeHtml(store.dropReason)} ${store.droppedBy ? `(${escapeHtml(store.droppedBy)})` : ''}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Các nút thao tác nhanh trên thẻ -->
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${stats.status !== 'done' ? `
+                <button onclick="markStoreDone100('${store.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold transition">
+                  Xong 100%
+                </button>
+              ` : `
+                <button onclick="resetStorePicked('${store.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#080e1a] hover:bg-slate-800 border border-[#1e293b] text-slate-400 text-xs font-semibold transition">
+                  Hoàn tác
+                </button>
+              `}
+              <button onclick="openStoreBatchQtyModal('${store.id}')" class="px-3 py-1.5 rounded-lg bg-[#080e1a] hover:bg-[#1e293b] border border-[#1e293b] text-slate-200 text-xs font-bold transition">
+                Nhập SL
+              </button>
+              <button onclick="openDropStoreModal('${store.id}')" class="px-3 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/70 border border-red-800/50 text-red-300 text-xs font-bold transition">
+                Báo rớt
+              </button>
+            </div>
+          </div>
+
+          <!-- Hàng 2: Danh sách viên thuốc SKU -->
+          <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-[#1e293b]/70">
+            ${skuPillsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // CÁC HÀM THAO TÁC CẬP NHẬT SẢN LƯỢNG & BÁO RỚT
+    // -------------------------------------------------------------------------
+    function stampStaffOnStore(store) {
+      if (currentStaff) {
+        store.updatedBy = currentStaff.name;
+        store.updatedByCode = currentStaff.code || '';
+      }
+      store.updatedAt = Date.now();
+    }
+
+    window.markStoreDone100 = function(storeId) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store) return;
+      store.items.forEach(item => {
+        item.pickedQty = item.reqQty;
+      });
+      store.dropped = false;
+      store.dropReason = '';
+      stampStaffOnStore(store);
+      saveState();
+      renderAll();
+      showToast(`Đã hoàn thành 100%: ${store.storeName}`, 'emerald');
+    };
+
+    window.resetStorePicked = function(storeId) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store) return;
+      store.items.forEach(item => {
+        item.pickedQty = 0;
+      });
+      store.dropped = false;
+      stampStaffOnStore(store);
+      saveState();
+      renderAll();
+      showToast(`Đã đặt lại số lượng: ${store.storeName}`, 'amber');
+    };
+
+    window.adjustSkuQty = function(storeId, itemIdx, delta) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store || !store.items[itemIdx]) return;
+      const item = store.items[itemIdx];
+      item.pickedQty = Math.max(0, (Number(item.pickedQty) || 0) + delta);
+      if (item.pickedQty >= item.reqQty && getStoreStats(store).missing === 0) {
+        store.dropped = false;
+      }
+      stampStaffOnStore(store);
+      saveState();
+      renderAll();
+      if (activeTab === 'scan') renderScanResults();
+    };
+
+    window.openSkuQtyModal = function(storeId, itemIdx) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store || !store.items[itemIdx]) return;
+      const item = store.items[itemIdx];
+
+      document.getElementById('modalTitle').textContent = `${store.storeName} · ${item.sku}`;
+      document.getElementById('modalBody').innerHTML = `
+        <div class="text-xs text-slate-400">
+          ${item.skuName ? `<div class="text-slate-200 font-semibold mb-1">${escapeHtml(item.skuName)}</div>` : ''}
+          Yêu cầu cần soạn: <b class="text-white">${item.reqQty}</b>
+        </div>
+        <div class="flex items-center justify-center gap-3 py-2">
+          <button type="button" onclick="stepModalQty(-1)" class="w-12 h-12 rounded-xl bg-[#080e1a] border border-[#1e293b] text-xl font-extrabold text-white active:scale-95">-</button>
+          <input id="modalQtyInput" type="number" min="0" value="${item.pickedQty}"
+            class="w-28 text-center bg-[#080e1a] border-2 border-emerald-500 rounded-xl py-2.5 text-2xl font-extrabold text-white focus:outline-none" />
+          <button type="button" onclick="stepModalQty(1)" class="w-12 h-12 rounded-xl bg-[#080e1a] border border-[#1e293b] text-xl font-extrabold text-white active:scale-95">+</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" onclick="saveModalSkuQty('${storeId}', ${itemIdx}, ${item.reqQty})"
+            class="py-3 rounded-xl bg-[#1e293b] hover:bg-slate-700 text-emerald-400 font-bold text-xs">
+            Đủ SL (${item.reqQty})
+          </button>
+          <button type="button" onclick="saveModalSkuQty('${storeId}', ${itemIdx})"
+            class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs">
+            Lưu số lượng
+          </button>
+        </div>
+      `;
+      openModal();
+      setTimeout(() => document.getElementById('modalQtyInput')?.select(), 60);
+    };
+
+    window.stepModalQty = function(delta) {
+      const inp = document.getElementById('modalQtyInput');
+      if (!inp) return;
+      inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + delta);
+    };
+
+    window.saveModalSkuQty = function(storeId, itemIdx, overrideVal = null) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store || !store.items[itemIdx]) return;
+      const val = overrideVal !== null ? overrideVal : Math.max(0, parseInt(document.getElementById('modalQtyInput').value, 10) || 0);
+      store.items[itemIdx].pickedQty = val;
+      if (getStoreStats(store).missing === 0) store.dropped = false;
+      stampStaffOnStore(store);
+      saveState();
+      closeModal();
+      renderAll();
+      if (activeTab === 'scan') renderScanResults();
+    };
+
+    window.openStoreBatchQtyModal = function(storeId) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store) return;
+
+      document.getElementById('modalTitle').textContent = `Nhập SL: ${store.storeName}`;
+      document.getElementById('modalBody').innerHTML = `
+        <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+          ${store.items.map((item, idx) => `
+            <div class="flex items-center justify-between gap-2 bg-[#080e1a] border border-[#1e293b] rounded-xl p-2.5">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${escapeHtml(item.sku)}</div>
+                <div class="text-[11px] text-slate-400">Yêu cầu: ${item.reqQty}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input data-batch-idx="${idx}" type="number" min="0" value="${item.pickedQty}"
+                  class="w-20 text-center bg-[#111a2e] border border-[#1e293b] rounded-lg py-1.5 text-sm font-bold text-white" />
+                <button type="button" onclick="this.previousElementSibling.value=${item.reqQty}" class="px-2 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 text-[11px] font-bold">Max</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <button type="button" onclick="saveStoreBatchQty('${storeId}')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm">
+          Lưu toàn bộ sản lượng
+        </button>
+      `;
+      openModal();
+    };
+
+    window.saveStoreBatchQty = function(storeId) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store) return;
+      document.querySelectorAll('[data-batch-idx]').forEach(inp => {
+        const idx = parseInt(inp.dataset.batchIdx, 10);
+        if (store.items[idx]) {
+          store.items[idx].pickedQty = Math.max(0, parseInt(inp.value, 10) || 0);
+        }
+      });
+      if (getStoreStats(store).missing === 0) store.dropped = false;
+      stampStaffOnStore(store);
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`Đã cập nhật sản lượng ${store.storeName}`, 'emerald');
+    };
+
+    window.openDropStoreModal = function(storeId) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store) return;
+      const quickReasons = ['Thiếu tồn kho thực tế', 'Hàng lỗi / móp méo', 'Chưa kịp chuyển khu vực', 'Xe đầy tải / Cắt chuyến'];
+
+      document.getElementById('modalTitle').textContent = `Báo rớt đơn: ${store.storeName}`;
+      document.getElementById('modalBody').innerHTML = `
+        <div class="flex flex-wrap gap-1.5">
+          ${quickReasons.map(r => `
+            <button type="button" onclick="document.getElementById('dropReasonInput').value='${r}'"
+              class="px-2.5 py-1.5 rounded-lg bg-[#080e1a] hover:bg-[#1e293b] border border-[#1e293b] text-xs text-slate-300">
+              ${r}
+            </button>
+          `).join('')}
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-400 mb-1">Lý do rớt lại *</label>
+          <input id="dropReasonInput" type="text" value="${escapeHtml(store.dropReason || '')}" placeholder="Nhập nguyên nhân rớt đơn..."
+            class="pda-focus w-full bg-[#080e1a] border border-[#1e293b] rounded-xl px-3.5 py-2.5 text-sm text-white" />
+        </div>
+        <div class="flex gap-2">
+          ${store.dropped ? `
+            <button type="button" onclick="clearDropStore('${storeId}')" class="flex-1 py-3 rounded-xl bg-[#1e293b] text-slate-200 font-bold text-xs">
+              Gỡ trạng thái rớt
+            </button>
+          ` : ''}
+          <button type="button" onclick="confirmDropStore('${storeId}')" class="flex-1 py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs">
+            Xác nhận Báo rớt
+          </button>
+        </div>
+      `;
+      openModal();
+    };
+
+    window.confirmDropStore = function(storeId) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store) return;
+      const reason = document.getElementById('dropReasonInput').value.trim() || 'Chưa rõ lý do';
+      store.dropped = true;
+      store.dropReason = reason;
+      store.droppedBy = currentStaff ? currentStaff.name : 'Nhân viên kho';
+      stampStaffOnStore(store);
+      saveState();
+      closeModal();
+      renderAll();
+      showToast(`Đã ghi nhận báo rớt: ${store.storeName}`, 'red');
+    };
+
+    window.clearDropStore = function(storeId) {
+      const store = appState.stores.find(s => s.id === storeId);
+      if (!store) return;
+      store.dropped = false;
+      store.dropReason = '';
+      stampStaffOnStore(store);
+      saveState();
+      closeModal();
+      renderAll();
+    };
+
+    // -------------------------------------------------------------------------
+    // TAB 2: QUÉT / NHẬP NHANH TRÊN PDA & ĐIỆN THOẠI
+    // -------------------------------------------------------------------------
+    window.setScanSubMode = function(mode) {
+      const b1 = document.getElementById('btnScanSubModeScan');
+      const b2 = document.getElementById('btnScanSubModeManual');
+      const inp = document.getElementById('pdaQuickInput');
+      if (mode === 'scan') {
+        b1.className = 'py-2.5 text-sm font-bold rounded-lg bg-[#1e293b] text-white transition';
+        b2.className = 'py-2.5 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition';
+        inp.placeholder = 'Bấm nút quét của PDA, quét mã cửa hàng hoặc mã SKU...';
+      } else {
+        b2.className = 'py-2.5 text-sm font-bold rounded-lg bg-[#1e293b] text-white transition';
+        b1.className = 'py-2.5 text-sm font-bold rounded-lg text-slate-400 hover:text-white transition';
+        inp.placeholder = 'Gõ mã cửa hàng, tên cửa hàng hoặc mã hàng...';
+      }
+      inp.focus();
+    };
+
+    window.renderScanResults = function(autoIncrementExact = false) {
+      const q = (document.getElementById('pdaQuickInput')?.value || '').trim().toLowerCase();
+      const chipsEl = document.getElementById('scanQuickChips');
+      const resEl = document.getElementById('scanResultsContainer');
+
+      // Gợi ý tối đa 6 CH chưa xong
+      const pendingStores = appState.stores.filter(s => getStoreStats(s).status !== 'done').slice(0, 6);
+      chipsEl.innerHTML = pendingStores.map(s => `
+        <button onclick="document.getElementById('pdaQuickInput').value='${escapeHtml(s.storeCode)}'; renderScanResults();"
+          class="px-3 py-1.5 rounded-lg bg-[#111a2e] hover:bg-[#1e293b] border border-[#1e293b] text-xs font-semibold text-slate-300">
+          ${escapeHtml(s.storeCode)} · ${escapeHtml(s.storeName)}
+        </button>
+      `).join('');
+
+      if (!q) {
+        resEl.innerHTML = `
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-2xl p-8 text-center text-sm text-slate-400">
+            Quét mã vạch hoặc bấm chọn nhanh một cửa hàng phía trên để thao tác tăng/giảm sản lượng cỡ lớn.
+          </div>
+        `;
+        return;
+      }
+
+      const matched = appState.stores.filter(s =>
+        (s.storeCode + ' ' + s.storeName).toLowerCase().includes(q) ||
+        (s.items || []).some(it => (it.sku + ' ' + (it.skuName || '')).toLowerCase().includes(q))
+      );
+
+      if (!matched.length) {
+        resEl.innerHTML = `
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-2xl p-6 text-center text-sm text-amber-400">
+            Không tìm thấy mã "${escapeHtml(q)}" trong danh sách ca hiện tại.
+          </div>
+        `;
+        return;
+      }
+
+      resEl.innerHTML = matched.map(store => {
+        const stats = getStoreStats(store);
+        return `
+          <div class="bg-[#111a2e] border border-emerald-500/40 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-base font-extrabold text-white">${escapeHtml(store.storeName)}</div>
+                <div class="text-xs text-slate-400">Mã CH: ${escapeHtml(store.storeCode)} · Tiến độ: <b class="text-emerald-400">${stats.picked}/${stats.req}</b></div>
+              </div>
+              <button onclick="markStoreDone100('${store.id}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                Xong 100%
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              ${store.items.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-[#080e1a] border border-[#1e293b] rounded-xl p-3">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-white truncate">${escapeHtml(item.sku)}</div>
+                    <div class="text-xs text-slate-400">Đã soạn: <b class="${item.pickedQty >= item.reqQty ? 'text-emerald-400' : 'text-amber-400'}">${item.pickedQty}</b> / ${item.reqQty}</div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="adjustSkuQty('${store.id}', ${idx}, -1)" class="w-11 h-11 rounded-xl bg-[#111a2e] hover:bg-slate-800 border border-[#1e293b] text-lg font-extrabold text-white active:scale-95">-</button>
+                    <button onclick="adjustSkuQty('${store.id}', ${idx}, 1)" class="w-11 h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-lg font-extrabold text-white active:scale-95">+</button>
+                    <button onclick="saveModalSkuQty('${store.id}', ${idx}, ${item.reqQty})" class="px-3 h-11 rounded-xl bg-[#1e293b] text-emerald-400 text-xs font-extrabold active:scale-95">Đủ</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // -------------------------------------------------------------------------
+    // TAB 3: TIẾN ĐỘ & RỚT (KPI, NĂNG SUẤT NHÂN VIÊN, ĐƠN RỚT)
+    // -------------------------------------------------------------------------
+    window.renderProgress = function() {
+      const onlyPending = document.getElementById('toggleOnlyPendingProgress')?.checked || false;
+
+      let doneStores = 0;
+      let pickingStores = 0;
+      let remainingStores = 0;
+      let droppedStores = 0;
+      let totalReq = 0;
+      let totalPicked = 0;
+
+      // Tổng hợp năng suất nhân viên
+      const staffMap = {};
+      const droppedList = [];
+
+      appState.stores.forEach(store => {
+        const stats = getStoreStats(store);
+        totalReq += stats.req;
+        totalPicked += stats.picked;
+
+        if (stats.status === 'done') {
+          doneStores++;
+        } else {
+          remainingStores++;
+          if (stats.status === 'picking') pickingStores++;
+        }
+        if (stats.status === 'dropped') {
+          droppedStores++;
+          droppedList.push({ store, stats });
+        }
+
+        if (store.updatedBy && stats.picked > 0) {
+          if (!staffMap[store.updatedBy]) {
+            staffMap[store.updatedBy] = { name: store.updatedBy, storesDone: 0, storesTouched: 0, pickedQty: 0 };
+          }
+          staffMap[store.updatedBy].storesTouched++;
+          staffMap[store.updatedBy].pickedQty += stats.picked;
+          if (stats.status === 'done') staffMap[store.updatedBy].storesDone++;
+        }
+      });
+
+      const totalStores = appState.stores.length;
+      const pct = totalReq > 0 ? Math.round((totalPicked / totalReq) * 100) : 0;
+      const remQty = Math.max(0, totalReq - totalPicked);
+
+      document.getElementById('kpiDoneStores').textContent = doneStores;
+      document.getElementById('kpiInProgressStores').textContent = pickingStores;
+      document.getElementById('kpiRemainingStores').textContent = remainingStores;
+      document.getElementById('kpiDroppedStores').textContent = droppedStores;
+
+      document.getElementById('progressSummaryLine').textContent =
+        `Đã xong ${doneStores}/${totalStores} cửa hàng · Còn ${remainingStores} cửa hàng chưa làm · Sản lượng còn lại: ${remQty}`;
+      document.getElementById('progressPercentBadge').textContent = `${pct}%`;
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+
+      // Render Bảng Năng Suất Nhân Viên
+      const staffArr = Object.values(staffMap).sort((a, b) => b.pickedQty - a.pickedQty);
+      const staffEl = document.getElementById('staffProductivityList');
+      if (!staffArr.length) {
+        staffEl.innerHTML = `<div class="text-xs text-slate-400">Chưa có dữ liệu sản lượng được cập nhật trong ca này.</div>`;
+      } else {
+        staffEl.innerHTML = staffArr.map((st, i) => `
+          <div class="flex items-center justify-between bg-[#080e1a] border border-[#1e293b] rounded-xl px-4 py-2.5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-extrabold flex items-center justify-center">${i + 1}</span>
+              <div>
+                <div class="text-sm font-bold text-white">${escapeHtml(st.name)}</div>
+                <div class="text-[11px] text-slate-400">Hoàn thành 100%: ${st.storesDone} CH · Đã thao tác: ${st.storesTouched} CH</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-extrabold text-emerald-400">${st.pickedQty} SP</div>
+              <div class="text-[10px] text-slate-500">Sản lượng</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Render Danh Sách Cửa Hàng Rớt Lại
+      const dropEl = document.getElementById('droppedStoresDetailList');
+      if (!droppedList.length) {
+        dropEl.innerHTML = `<div class="text-xs text-slate-400">Không có cửa hàng nào bị báo rớt trong ca.</div>`;
+      } else {
+        dropEl.innerHTML = droppedList.map(({ store, stats }) => `
+          <div class="bg-[#080e1a] border border-red-900/50 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-white">${escapeHtml(store.storeName)} <span class="text-xs text-red-400">(Thiếu ${stats.missing} SP)</span></div>
+              <div class="text-xs text-slate-400 mt-0.5">Lý do: <span class="text-red-300 font-medium">${escapeHtml(store.dropReason || 'Chưa ghi chú')}</span> · Người báo: ${escapeHtml(store.droppedBy || '---')}</div>
+            </div>
+            <button onclick="openDropStoreModal('${store.id}')" class="px-3 py-1.5 rounded-lg bg-[#111a2e] border border-[#1e293b] text-xs font-bold text-slate-200">
+              Cập nhật
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // Render danh sách tiến độ từng CH
+      const overviewEl = document.getElementById('progressStoresOverview');
+      const listToShow = appState.stores.filter(s => !onlyPending || getStoreStats(s).status !== 'done');
+      overviewEl.innerHTML = listToShow.map(store => {
+        const stats = getStoreStats(store);
+        const sPct = stats.req > 0 ? Math.round((stats.picked / stats.req) * 100) : 0;
+        return `
+          <div class="bg-[#111a2e] border border-[#1e293b] rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white truncate">${escapeHtml(store.storeName)}</div>
+              <div class="text-xs text-slate-400">Mã: ${escapeHtml(store.storeCode)} ${store.route ? '· ' + escapeHtml(store.route) : ''}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <div class="text-right">
+                <div class="text-xs font-extrabold ${stats.status === 'done' ? 'text-emerald-400' : 'text-amber-400'}">${stats.picked}/${stats.req}</div>
+                <div class="text-[10px] text-slate-500">${sPct}%</div>
+              </div>
+              <div class="w-16 h-2 bg-[#080e1a] rounded-full overflow-hidden">
+                <div class="h-full ${stats.status === 'done' ? 'bg-emerald-500' : 'bg-amber-500'}" style="width:${sPct}%"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // -------------------------------------------------------------------------
+    // TAB 4: NẠP EXCEL & GOOGLE SHEETS
+    // -------------------------------------------------------------------------
+    function setupDragAndDropExcel() {
+      const dz = document.getElementById('dropZoneExcel');
+      ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+        e.preventDefault();
+        dz.classList.add('border-emerald-500', 'bg-[#16223b]');
+      }));
+      ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {
+        e.preventDefault();
+        dz.classList.remove('border-emerald-500', 'bg-[#16223b]');
+      }));
+      dz.addEventListener('drop', e => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) processExcelFile(file);
+      });
+    }
+
+    window.handleExcelFileUpload = function(e) {
+      const file = e.target.files?.[0];
+      if (file) processExcelFile(file);
+      e.target.value = '';
+    };
+
+    function processExcelFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+          if (!rows.length) {
+            showToast('File Excel trống, không có dữ liệu!', 'red');
+            return;
+          }
+          prepareColumnMapper(rows);
+        } catch (err) {
+          showToast('Lỗi đọc file Excel: ' + err.message, 'red');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    window.importFromGoogleSheets = async function() {
+      const rawUrl = document.getElementById('googleSheetsUrlInput').value.trim();
+      if (!rawUrl) {
+        showToast('Vui lòng dán đường link Google Sheets!', 'amber');
+        return;
+      }
+      const match = rawUrl.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (!match) {
+        showToast('Link Google Sheets không hợp lệ!', 'red');
+        return;
+      }
+      const sheetId = match[1];
+      const gidMatch = rawUrl.match(/gid=([0-9]+)/);
+      const gid = gidMatch ? gidMatch[1] : '0';
+      const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv&gid=${gid}`;
+
+      try {
+        showToast('Đang tải dữ liệu từ Google Sheets...', 'amber');
+        const res = await fetch(csvUrl);
+        if (!res.ok) throw new Error('Không thể truy cập (hãy kiểm tra quyền chia sẻ Công khai)');
+        const csvText = await res.text();
+        const workbook = XLSX.read(csvText, { type: 'string' });
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
+        if (!rows.length) throw new Error('Trang tính không có dữ liệu');
+        prepareColumnMapper(rows);
+      } catch (err) {
+        showToast(err.message, 'red');
+      }
+    };
+
+    function prepareColumnMapper(rows) {
+      pendingParsedRows = rows;
+      pendingHeaders = Object.keys(rows[0]);
+      document.getElementById('parsedRowCountBadge').textContent = `${rows.length} dòng đọc được`;
+
+      const fillSelect = (selectId, keywords, allowNone = false) => {
+        const sel = document.getElementById(selectId);
+        let opts = allowNone ? `<option value="">-- Không dùng --</option>` : '';
+        let matchedCol = '';
+        pendingHeaders.forEach(h => {
+          const low = h.toLowerCase();
+          if (!matchedCol && keywords.some(k => low.includes(k))) matchedCol = h;
+          opts += `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`;
+        });
+        sel.innerHTML = opts;
+        if (matchedCol) sel.value = matchedCol;
+      };
+
+      fillSelect('mapColStore', ['cửa hàng', 'cua hang', 'store', 'khách hàng', 'ma ch', 'tên ch']);
+      fillSelect('mapColSku', ['mã hàng', 'ma hang', 'sku', 'sản phẩm', 'san pham', 'tên hàng', 'item', 'gift']);
+      fillSelect('mapColQty', ['số lượng', 'so luong', 'sản lượng', 'san luong', 'qty', 'sl', 'yêu cầu']);
+      fillSelect('mapColRoute', ['tuyến', 'tuyen', 'khu vực', 'khu vuc', 'route', 'chuyến', 'xe'], true);
+
+      document.getElementById('columnMapperCard').classList.remove('hidden');
+      showToast('Đã đọc file! Kiểm tra tên cột và bấm Xác nhận Nạp.', 'emerald');
+    }
+
+    window.confirmMappedImport = function() {
+      const colStore = document.getElementById('mapColStore').value;
+      const colSku = document.getElementById('mapColSku').value;
+      const colQty = document.getElementById('mapColQty').value;
+      const colRoute = document.getElementById('mapColRoute').value;
+      const mode = document.querySelector('input[name="importMode"]:checked')?.value || 'overwrite';
+
+      if (!colStore || !colSku || !colQty) {
+        showToast('Vui lòng chọn đủ 3 cột Cửa hàng, Mã hàng và Số lượng!', 'red');
+        return;
+      }
+
+      const storeMap = new Map();
+      if (mode === 'append') {
+        appState.stores.forEach(st => storeMap.set(st.storeName.toLowerCase(), st));
+      }
+
+      pendingParsedRows.forEach((row, idx) => {
+        const rawStore = String(row[colStore] || '').trim();
+        const rawSku = String(row[colSku] || '').trim();
+        const qty = Math.max(0, parseInt(String(row[colQty] || '0').replace(/[^0-9]/g, ''), 10) || 0);
+        const route = colRoute ? String(row[colRoute] || '').trim() : '';
+
+        if (!rawStore || !rawSku || qty <= 0) return;
+
+        // Tách mã CH nếu có dạng "GS001 - Quận 1"
+        let storeCode = rawStore;
+        let storeName = rawStore;
+        if (rawStore.includes('-')) {
+          const parts = rawStore.split('-');
+          storeCode = parts[0].trim();
+          storeName = rawStore;
+        }
+
+        const key = storeName.toLowerCase();
+        if (!storeMap.has(key)) {
+          storeMap.set(key, {
+            id: 'st_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+            storeCode,
+            storeName,
+            route,
+            items: [],
+            dropped: false,
+            dropReason: '',
+            updatedBy: ''
+          });
+        }
+        const stObj = storeMap.get(key);
+        if (route && !stObj.route) stObj.route = route;
+
+        const existingItem = stObj.items.find(it => it.sku.toLowerCase() === rawSku.toLowerCase());
+        if (existingItem) {
+          existingItem.reqQty += qty;
+        } else {
+          stObj.items.push({ sku: rawSku, skuName: '', reqQty: qty, pickedQty: 0 });
+        }
+      });
+
+      appState.stores = Array.from(storeMap.values());
+      saveState();
+      document.getElementById('columnMapperCard').classList.add('hidden');
+      switchTab('queue');
+      showToast(`Đã nạp thành công ${appState.stores.length} cửa hàng vào Hàng chờ!`, 'emerald');
+    };
+
+    window.loadSampleData = function() {
+      appState.stores = [
+        {
+          id: 'st_sample_1',
+          storeCode: 'GS25-014',
+          storeName: 'GS25-014 · Nguyễn Thị Minh Khai Q1',
+          route: 'Tuyến 01 · Q1',
+          dropped: false,
+          dropReason: '',
+          updatedBy: currentStaff ? currentStaff.name : 'Vu Hoang Nhi',
+          items: [
+            { sku: 'GIFT-TUI-VAI', skuName: 'Túi vải không dệt GS25', reqQty: 20, pickedQty: 20 },
+            { sku: 'STORE-LY-NHUA', skuName: 'Ly nhựa nắp cầu 500ml', reqQty: 15, pickedQty: 8 }
+          ]
+        },
+        {
+          id: 'st_sample_2',
+          storeCode: 'GS25-089',
+          storeName: 'GS25-089 · Lê Văn Sỹ Q3',
+          route: 'Tuyến 01 · Q3',
+          dropped: false,
+          dropReason: '',
+          updatedBy: '',
+          items: [
+            { sku: 'GIFT-BINH-GIU-NHIET', skuName: 'Bình giữ nhiệt khuyến mãi', reqQty: 10, pickedQty: 0 },
+            { sku: 'GIFT-STICKER-TET', skuName: 'Bộ sticker sự kiện', reqQty: 30, pickedQty: 0 }
+          ]
+        },
+        {
+          id: 'st_sample_3',
+          storeCode: 'GS25-112',
+          storeName: 'GS25-112 · Phú Mỹ Hưng Q7',
+          route: 'Tuyến 02 · Q7',
+          dropped: true,
+          dropReason: 'Thiếu tồn kho thực tế mã GIFT-OO-DU',
+          droppedBy: currentStaff ? currentStaff.name : 'Vu Hoang Nhi',
+          updatedBy: currentStaff ? currentStaff.name : 'Vu Hoang Nhi',
+          items: [
+            { sku: 'GIFT-OO-DU', skuName: 'Ô dù gấp gọn logo', reqQty: 12, pickedQty: 7 },
+            { sku: 'STORE-ONG-HUT', skuName: 'Ống hút giấy bọc màng', reqQty: 25, pickedQty: 25 }
+          ]
+        },
+        {
+          id: 'st_sample_4',
+          storeCode: 'GS25-205',
+          storeName: 'GS25-205 · Sư Vạn Hạnh Q10',
+          route: 'Tuyến 03 · Q10',
+          dropped: false,
+          dropReason: '',
+          updatedBy: currentStaff ? currentStaff.name : 'Vu Hoang Nhi',
+          items: [
+            { sku: 'GIFT-TUI-VAI', skuName: 'Túi vải không dệt GS25', reqQty: 40, pickedQty: 40 }
+          ]
+        }
+      ];
+      saveState();
+      switchTab('queue');
+      showToast('Đã nạp 4 cửa hàng mẫu GIFT / STORE USE!', 'emerald');
+    };
+
+    window.downloadSampleExcel = function() {
+      const sampleRows = [
+        { 'Cửa hàng': 'GS25-014 - Nguyễn Thị Minh Khai Q1', 'Mã hàng': 'GIFT-TUI-VAI', 'Số lượng': 20, 'Tuyến': 'Tuyến 01' },
+        { 'Cửa hàng': 'GS25-014 - Nguyễn Thị Minh Khai Q1', 'Mã hàng': 'STORE-LY-NHUA', 'Số lượng': 15, 'Tuyến': 'Tuyến 01' },
+        { 'Cửa hàng': 'GS25-089 - Lê Văn Sỹ Q3', 'Mã hàng': 'GIFT-BINH-GIU-NHIET', 'Số lượng': 10, 'Tuyến': 'Tuyến 01' },
+        { 'Cửa hàng': 'GS25-112 - Phú Mỹ Hưng Q7', 'Mã hàng': 'GIFT-OO-DU', 'Số lượng': 12, 'Tuyến': 'Tuyến 02' }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'GIFT_STORE_USE');
+      XLSX.writeFile(wb, 'Mau_Nhap_GIFT_STORE_USE.xlsx');
+    };
+
+    // -------------------------------------------------------------------------
+    // TAB 5: BÁO CÁO ZALO & XUẤT EXCEL 4 SHEET
+    // -------------------------------------------------------------------------
+    function updateShiftInputs() {
+      document.getElementById('reportDateInput').value = appState.shiftDate;
+      document.getElementById('reportShiftSelect').value = appState.shiftName;
+      document.getElementById('headerShiftBadge').textContent = `${appState.shiftName} · ${appState.shiftDate}`;
+    }
+
+    window.updateShiftMeta = function() {
+      appState.shiftDate = document.getElementById('reportDateInput').value;
+      appState.shiftName = document.getElementById('reportShiftSelect').value;
+      document.getElementById('headerShiftBadge').textContent = `${appState.shiftName} · ${appState.shiftDate}`;
+      saveState();
+      renderReportPreview();
+    };
+
+    function generateZaloReportText() {
+      const filterText = (document.getElementById('reportSearchInput')?.value || '').trim().toLowerCase();
+      const targetStores = appState.stores.filter(s => !filterText || (s.storeCode + ' ' + s.storeName).toLowerCase().includes(filterText));
+
+      let totalCH = targetStores.length;
+      let doneCH = 0;
+      let dropCH = 0;
+      let totalReq = 0;
+      let totalPicked = 0;
+      const staffStats = {};
+      const dropLines = [];
+
+      targetStores.forEach(s => {
+        const st = getStoreStats(s);
+        totalReq += st.req;
+        totalPicked += st.picked;
+        if (st.status === 'done') doneCH++;
+        if (st.status === 'dropped') {
+          dropCH++;
+          dropLines.push(`- ${s.storeName}: thiếu ${st.missing} SP (${s.dropReason || 'Chưa ghi lý do'})`);
+        }
+        if (s.updatedBy && st.picked > 0) {
+          staffStats[s.updatedBy] = (staffStats[s.updatedBy] || 0) + st.picked;
+        }
+      });
+
+      const pendingCH = totalCH - doneCH;
+      const pct = totalReq > 0 ? Math.round((totalPicked / totalReq) * 100) : 0;
+
+      const staffLines = Object.entries(staffStats)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, qty]) => `- ${name}: ${qty} SP`)
+        .join('\n') || '- Chưa ghi nhận';
+
+      return [
+        `📦 BÁO CÁO SOẠN HÀNG GIFT / STORE USE`,
+        `🏭 Kho: ${appSettings.warehouseName}`,
+        `📅 Ngày: ${appState.shiftDate} | ⏰ ${appState.shiftName}`,
+        `👤 Người chốt ca: ${currentStaff ? currentStaff.name : '---'}`,
+        `--------------------------------`,
+        `✅ Cửa hàng hoàn thành: ${doneCH}/${totalCH} CH`,
+        `⏳ Cửa hàng còn tồn: ${pendingCH} CH (Rớt lại: ${dropCH} CH)`,
+        `📊 Sản lượng thực hiện: ${totalPicked}/${totalReq} SP (${pct}%)`,
+        `--------------------------------`,
+        `👷 NĂNG SUẤT NHÂN VIÊN TRONG CA:`,
+        staffLines,
+        `--------------------------------`,
+        `⚠️ DANH SÁCH ĐƠN RỚT LẠI (${dropLines.length}):`,
+        dropLines.length ? dropLines.join('\n') : '- Không có đơn rớt lại'
+      ].join('\n');
+    }
+
+    window.renderReportPreview = function() {
+      const el = document.getElementById('zaloReportPreview');
+      if (el) el.textContent = generateZaloReportText();
+    };
+
+    window.copyZaloReport = function() {
+      const text = generateZaloReportText();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Đã copy báo cáo Zalo vào bộ nhớ tạm!', 'emerald');
+    };
+
+    window.exportFullExcelReport = function() {
+      if (!appState.stores.length) {
+        showToast('Chưa có dữ liệu để xuất Excel!', 'amber');
+        return;
+      }
+
+      // Sheet 1: Tổng hợp cửa hàng
+      const sheet1 = appState.stores.map(s => {
+        const st = getStoreStats(s);
+        const statusLabel = st.status === 'done' ? 'XONG' : st.status === 'picking' ? 'ĐANG SOẠN' : st.status === 'dropped' ? 'RỚT LẠI' : 'MỚI';
+        return {
+          'Mã CH': s.storeCode,
+          'Tên Cửa Hàng': s.storeName,
+          'Tuyến': s.route || '',
+          'Trạng Thái': statusLabel,
+          'SL Yêu Cầu': st.req,
+          'SL Đã Soạn': st.picked,
+          'SL Còn Thiếu': st.missing,
+          'Nhân Viên Phụ Trách': s.updatedBy || '',
+          'Lý Do Rớt': s.dropReason || ''
+        };
+      });
+
+      // Sheet 2: Chi tiết từng SKU
+      const sheet2 = [];
+      appState.stores.forEach(s => {
+        s.items.forEach(it => {
+          sheet2.push({
+            'Mã CH': s.storeCode,
+            'Tên Cửa Hàng': s.storeName,
+            'Mã SKU': it.sku,
+            'SL Yêu Cầu': it.reqQty,
+            'SL Đã Soạn': it.pickedQty,
+            'Còn Thiếu': Math.max(0, it.reqQty - it.pickedQty),
+            'Người Cập Nhật': s.updatedBy || ''
+          });
+        });
+      });
+
+      // Sheet 3: Năng suất nhân viên
+      const staffAgg = {};
+      appState.stores.forEach(s => {
+        const st = getStoreStats(s);
+        if (s.updatedBy && st.picked > 0) {
+          if (!staffAgg[s.updatedBy]) staffAgg[s.updatedBy] = { 'Nhân Viên': s.updatedBy, 'Số CH Đã Làm': 0, 'Tổng Sản Lượng (SP)': 0 };
+          staffAgg[s.updatedBy]['Số CH Đã Làm']++;
+          staffAgg[s.updatedBy]['Tổng Sản Lượng (SP)'] += st.picked;
+        }
+      });
+      const sheet3 = Object.values(staffAgg);
+
+      // Sheet 4: Danh sách rớt lại
+      const sheet4 = appState.stores
+        .filter(s => getStoreStats(s).status === 'dropped')
+        .map(s => {
+          const st = getStoreStats(s);
+          return {
+            'Mã CH': s.storeCode,
+            'Tên Cửa Hàng': s.storeName,
+            'SL Yêu Cầu': st.req,
+            'SL Đã Soạn': st.picked,
+            'SL Thiếu': st.missing,
+            'Lý Do Rớt': s.dropReason || '',
+            'Người Báo Rớt': s.droppedBy || ''
+          };
+        });
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet1), 'Tong_Hop_Cua_Hang');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet2), 'Chi_Tiet_SKU');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet3.length ? sheet3 : [{ 'Ghi chú': 'Chưa có dữ liệu' }]), 'Nang_Suat_Nhan_Vien');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheet4.length ? sheet4 : [{ 'Ghi chú': 'Không có đơn rớt' }]), 'Danh_Sach_Rot_Lai');
+
+      XLSX.writeFile(wb, `Bao_Cao_GIFT_${appState.shiftDate}_${appState.shiftName.replace(/\s+/g, '')}.xlsx`);
+      showToast('Đã xuất file Excel báo cáo 4 Sheet!', 'emerald');
+    };
+
+    // -------------------------------------------------------------------------
+    // TAB 6: CÀI ĐẶT KHO & KẾT NỐI FIREBASE FIRESTORE (REALTIME)
+    // -------------------------------------------------------------------------
+    window.saveWarehouseSettings = function() {
+      const name = document.getElementById('settingWarehouseName').value.trim() || 'WH TOOL · GIFT / STORE USE';
+      const interval = parseInt(document.getElementById('settingRefreshInterval').value, 10) || 0;
+      appSettings.warehouseName = name;
+      appSettings.refreshInterval = interval;
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appSettings));
+      applyWarehouseTitle();
+      setupAutoRefreshTimer();
+      showToast('Đã lưu cài đặt kho!', 'emerald');
+    };
+
+    window.confirmClearAllData = function() {
+      document.getElementById('modalTitle').textContent = 'Xác nhận xóa dữ liệu ca';
+      document.getElementById('modalBody').innerHTML = `
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Toàn bộ danh sách cửa hàng và sản lượng hiện tại sẽ bị xóa sạch để bắt đầu ca mới. Bạn có chắc chắn muốn thực hiện?
+        </p>
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-[#080e1a] border border-[#1e293b] text-slate-300 text-xs font-bold">Hủy</button>
+          <button onclick="executeClearAllData()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold">Xóa sạch dữ liệu</button>
+        </div>
+      `;
+      openModal();
+    };
+
+    window.executeClearAllData = function() {
+      appState.stores = [];
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('Đã xóa sạch dữ liệu ca!', 'amber');
+    };
+
+    // Bóc tách thông minh firebaseConfig kể cả khi dán nguyên đoạn code JS
+    function parseFirebaseConfigInput(rawText) {
+      if (!rawText || !rawText.trim()) return null;
+      const fields = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+      const extracted = {};
+      fields.forEach(key => {
+        const regex = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+        const m = rawText.match(regex);
+        if (m && m[1]) extracted[key] = m[1].trim();
+      });
+      if (extracted.apiKey && extracted.projectId) {
+        return extracted;
+      }
+      try {
+        const parsed = JSON.parse(rawText);
+        if (parsed.apiKey && parsed.projectId) return parsed;
+      } catch (e) {}
+      return null;
+    }
+
+    function getActiveFirebaseConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.FB_CONFIG));
+        if (saved && saved.apiKey && saved.projectId) return saved;
+      } catch (e) {}
+      if (DEFAULT_FIREBASE_CONFIG && DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) {
+        return DEFAULT_FIREBASE_CONFIG;
+      }
+      return null;
+    }
+
+    function initFirebaseConnection() {
+      const cfg = getActiveFirebaseConfig();
+      if (!cfg) {
+        updateSyncBadge(false);
+        return;
+      }
+      document.getElementById('firebaseConfigTextarea').value = `const firebaseConfig = ${JSON.stringify(cfg, null, 2)};`;
+      connectFirestoreWithConfig(cfg);
+    }
+
+    window.saveAndConnectFirebase = function() {
+      const raw = document.getElementById('firebaseConfigTextarea').value;
+      const cfg = parseFirebaseConfigInput(raw);
+      if (!cfg) {
+        showToast('Không nhận diện được apiKey hoặc projectId. Hãy kiểm tra lại đoạn mã!', 'red');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.FB_CONFIG, JSON.stringify(cfg));
+      connectFirestoreWithConfig(cfg);
+      showToast('Đã lưu cấu hình & đang kết nối Firebase...', 'emerald');
+    };
+
+    function connectFirestoreWithConfig(cfg) {
+      try {
+        if (fbUnsubscribe) {
+          fbUnsubscribe();
+          fbUnsubscribe = null;
+        }
+        const app = initializeApp(cfg, 'wh_gift_app_' + Date.now());
+        fbDb = getFirestore(app);
+        const roomRef = doc(fbDb, 'wms_gift_rooms', 'default_room');
+
+        fbUnsubscribe = onSnapshot(roomRef, (snap) => {
+          updateSyncBadge(true, cfg.projectId);
+          if (snap.exists()) {
+            const remoteData = snap.data();
+            if (remoteData && Array.isArray(remoteData.stores)) {
+              isRemoteSyncing = true;
+              appState = { ...appState, ...remoteData };
+              localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(appState));
+              updateShiftInputs();
+              renderAll();
+              isRemoteSyncing = false;
+            }
+          } else if (appState.stores.length > 0) {
+            pushStateToFirestore();
+          }
+        }, (err) => {
+          console.error(err);
+          updateSyncBadge(false);
+          showToast('Lỗi đồng bộ Firestore (kiểm tra Rules Test Mode): ' + err.message, 'red');
+        });
+      } catch (err) {
+        updateSyncBadge(false);
+        showToast('Lỗi khởi tạo Firebase: ' + err.message, 'red');
+      }
+    }
+
+    async function pushStateToFirestore() {
+      if (!fbDb) return;
+      try {
+        const roomRef = doc(fbDb, 'wms_gift_rooms', 'default_room');
+        await setDoc(roomRef, appState, { merge: true });
+      } catch (err) {
+        console.error('Lỗi ghi Firestore:', err);
+      }
+    }
+
+    window.disconnectFirebase = function() {
+      if (fbUnsubscribe) {
+        fbUnsubscribe();
+        fbUnsubscribe = null;
+      }
+      fbDb = null;
+      localStorage.removeItem(STORAGE_KEYS.FB_CONFIG);
+      document.getElementById('firebaseConfigTextarea').value = '';
+      updateSyncBadge(false);
+      showToast('Đã ngắt kết nối Firebase, chuyển về chế độ cục bộ.', 'amber');
+    };
+
+    function updateSyncBadge(connected, projectId = '') {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncStatusText');
+      const badge = document.getElementById('firebaseBadgeStatus');
+      const hintBtn = document.getElementById('btnQuickFirebaseHint');
+
+      if (connected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 live-dot';
+        text.textContent = `Đang đồng bộ trực tuyến (${projectId})`;
+        text.className = 'text-emerald-400 font-semibold';
+        badge.textContent = `Đã kết nối: ${projectId}`;
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+        hintBtn.classList.add('hidden');
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 live-dot';
+        text.textContent = 'Chế độ cục bộ (Chưa gắn Firebase)';
+        text.className = 'text-slate-400';
+        badge.textContent = 'Chưa kết nối Firebase';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300';
+        hintBtn.classList.remove('hidden');
+      }
+    }
+
+    // Xuất file index.html hoàn chỉnh đã nhúng sẵn DEFAULT_FIREBASE_CONFIG
+    window.exportBundledHtmlFile = function() {
+      const raw = document.getElementById('firebaseConfigTextarea').value;
+      const cfg = parseFirebaseConfigInput(raw) || getActiveFirebaseConfig();
+      if (!cfg) {
+        showToast('Vui lòng dán mã firebaseConfig vào ô phía trên trước khi tải file!', 'amber');
+        return;
+      }
+
+      let fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const targetLine = 'const DEFAULT_FIREBASE_CONFIG = null;';
+      const replacementLine = `const DEFAULT_FIREBASE_CONFIG = ${JSON.stringify(cfg)};`;
+
+      if (!fullHtml.includes(targetLine)) {
+        showToast('Không tìm thấy vị trí nhúng cấu hình trong mã nguồn!', 'red');
+        return;
+      }
+
+      fullHtml = fullHtml.replace(targetLine, replacementLine);
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast('Đã tải file index.html gắn sẵn Firebase! Hãy up file này lên GitHub Pages.', 'emerald');
+    };
+
+    // -------------------------------------------------------------------------
+    // TIỆN ÍCH CHUNG (MODAL, TOAST, LÀM MỚI)
+    // -------------------------------------------------------------------------
+    function updateLastSyncClock() {
+      const now = new Date();
+      const timeStr = now.toTimeString().slice(0, 8);
+      document.getElementById('lastSyncTime').textContent = `Cập nhật ${timeStr}`;
+    }
+
+    window.manualRefresh = function() {
+      loadLocalState();
+      renderAll();
+      showToast('Đã làm mới dữ liệu hiển thị', 'emerald');
+    };
+
+    function setupAutoRefreshTimer() {
+      if (refreshTimerId) clearInterval(refreshTimerId);
+      if (appSettings.refreshInterval > 0) {
+        refreshTimerId = setInterval(() => {
+          renderAll();
+        }, appSettings.refreshInterval * 1000);
+      }
+    }
+
+    window.openModal = function() {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      lucide.createIcons();
+    };
+
+    window.closeModal = function() {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    };
+
+    function showToast(msg, color = 'emerald') {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      const borderMap = {
+        emerald: 'border-emerald-500/60 bg-[#08241d] text-emerald-200',
+        amber: 'border-amber-500/60 bg-[#231a0b] text-amber-200',
+        red: 'border-red-500/60 bg-[#260e14] text-red-200'
+      };
+      div.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-bold shadow-xl transition-all duration-300 ${borderMap[color] || borderMap.emerald}`;
+      div.textContent = msg;
+      container.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        setTimeout(() => div.remove(), 300);
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
